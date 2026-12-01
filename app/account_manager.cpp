@@ -7,6 +7,42 @@
 
 namespace fs = std::filesystem;
 
+account_record::account_record(const std::string& user, const std::string& pass, const date& start_d, double balance)
+  : username{user}, password{pass}, start_date{start_d}, initial_balance{balance} {}
+
+bool account_record::is_valid() const {
+  return !username.empty() && !password.empty()
+      && username.find(',') == std::string::npos && password.find(',') == std::string::npos;
+}
+
+bool account_record::belongs_to(const std::string& user) const {
+  return username == user;
+}
+
+bool account_record::matches(const std::string& user, const std::string& pass) const {
+  return username == user && password == pass;
+}
+
+void account_record::advance_to(const date& current, double balance) {
+  start_date = current;
+  initial_balance = balance;
+}
+
+lifetracker account_record::open(const budget& b, const task_tracker& tt, const calendar& cal, const roadmap& rm, const habit_tracker& ht, const fitness_tracker& ft) const {
+  return lifetracker{username, password, start_date, b, tt, cal, rm, ht, ft};
+}
+
+std::ostream& operator<<(std::ostream& os, const account_record& rec) {
+  return os << rec.username << "," << rec.password << "," << rec.start_date << "," << rec.initial_balance;
+}
+
+std::istream& operator>>(std::istream& is, account_record& rec) {
+  char sep = ',';
+  std::getline(is, rec.username, ',');
+  std::getline(is, rec.password, ',');
+  return is >> rec.start_date >> sep >> rec.initial_balance;
+}
+
 account_manager::account_manager(const std::string& dir) : base_dir{dir} {
   fs::create_directories(base_dir);
   fs::create_directories(base_dir + "/users");
@@ -14,14 +50,9 @@ account_manager::account_manager(const std::string& dir) : base_dir{dir} {
   // Daca nu exista accounts.csv, dar exista user.txt, importam contul implicit
   if (!fs::exists(accounts_file()) && fs::exists(base_dir + "/user.txt")) {
     std::ifstream uf{base_dir + "/user.txt"};
-    std::string u, p;
-    date d;
-    double bal = 0;
-    char sep = ',';
-    std::getline(uf, u, ',');
-    std::getline(uf, p, ',');
-    if (uf >> d >> sep >> bal && !u.empty()) {
-      register_account(u, p, d, bal, true);
+    account_record rec;
+    if (uf >> rec) {
+      register_account(rec, true);
     }
   }
 }
@@ -39,52 +70,38 @@ void account_manager::ensure_directories(const std::string& username) const {
 }
 
 std::vector<account_record> account_manager::list_accounts() const {
-  std::vector<account_record> list;
-  std::ifstream in{accounts_file()};
-  std::string line;
-  while (std::getline(in, line)) {
-    if (!line.empty() && line.back() == '\r') line.pop_back();
-    if (line.empty() || line[0] == '#') continue;
-    std::istringstream ss{line};
-    account_record rec;
-    char sep = ',';
-    std::getline(ss, rec.username, ',');
-    std::getline(ss, rec.password, ',');
-    if (ss >> rec.start_date >> sep >> rec.initial_balance) {
-      list.push_back(rec);
-    }
-  }
-  return list;
+  if (!fs::exists(accounts_file())) return {};
+  return load_all<account_record>(accounts_file());
 }
 
 bool account_manager::account_exists(const std::string& username) const {
   for (const auto& a : list_accounts()) {
-    if (a.username == username) return true;
+    if (a.belongs_to(username)) return true;
   }
   return false;
 }
 
-bool account_manager::register_account(const std::string& username, const std::string& password, const date& start_d, double initial_balance, bool seed_demo) {
-  if (username.empty() || password.empty() || account_exists(username)) return false;
+bool account_manager::register_account(const account_record& rec, bool seed_demo) {
+  if (!rec.is_valid() || account_exists(rec.get_username())) return false;
 
-  ensure_directories(username);
+  ensure_directories(rec.get_username());
   std::ofstream out{accounts_file(), std::ios::app};
-  out << username << "," << password << "," << start_d << "," << initial_balance << "\n";
+  out << rec << "\n";
 
   // Actualizam si data/user.txt cu ultimul cont creat/activ
   {
     std::ofstream uout{base_dir + "/user.txt"};
-    uout << username << "," << password << "," << start_d << "," << initial_balance << "\n";
+    uout << rec << "\n";
   }
 
-  std::string udir = user_dir(username);
+  const std::string udir = user_dir(rec.get_username());
   const std::vector<std::string> files = {
     "transactions.csv", "goals.csv", "tasks.csv", "events.csv", "roadmap.csv", "habits.csv", "workouts.csv"
   };
 
   for (const auto& fname : files) {
-    std::string target = udir + "/" + fname;
-    std::string template_path = base_dir + "/" + fname;
+    const std::string target = udir + "/" + fname;
+    const std::string template_path = base_dir + "/" + fname;
     if (seed_demo && fs::exists(template_path)) {
       fs::copy_file(template_path, target, fs::copy_options::overwrite_existing);
     } else if (!fs::exists(target)) {
@@ -99,7 +116,7 @@ bool account_manager::register_account(const std::string& username, const std::s
 
 bool account_manager::authenticate(const std::string& username, const std::string& password, account_record& out_rec) const {
   for (const auto& a : list_accounts()) {
-    if (a.username == username && a.password == password) {
+    if (a.matches(username, password)) {
       out_rec = a;
       return true;
     }
@@ -108,7 +125,7 @@ bool account_manager::authenticate(const std::string& username, const std::strin
 }
 
 lifetracker account_manager::load_user_app(const account_record& rec) const {
-  std::string udir = user_dir(rec.username);
+  std::string udir = user_dir(rec.get_username());
   if (!fs::exists(udir)) {
     udir = base_dir;
   }
@@ -125,14 +142,14 @@ lifetracker account_manager::load_user_app(const account_record& rec) const {
     nodes.push_back(roadmap_node{1, 0, "Obiectiv Principal", 2.0, false});
   }
 
-  budget b{rec.initial_balance, txs, goals};
+  budget b{rec.get_initial_balance(), txs, goals};
   task_tracker tt{tasks};
-  calendar cal{rec.username + "@gmail.com", events};
+  calendar cal{rec.get_username() + "@gmail.com", events};
   roadmap rm{"Launch Life Tracker", nodes};
   habit_tracker ht{habits};
   fitness_tracker ft{2500, workouts};
 
-  return lifetracker{rec.username, rec.password, rec.start_date, b, tt, cal, rm, ht, ft};
+  return rec.open(b, tt, cal, rm, ht, ft);
 }
 
 void account_manager::save_user_app(const lifetracker& app, double initial_balance) const {
@@ -144,11 +161,10 @@ void account_manager::save_user_app(const lifetracker& app, double initial_balan
   {
     std::ofstream out{accounts_file()};
     for (auto& a : all) {
-      if (a.username == app.get_user()) {
-        a.start_date = app.get_date();
-        a.initial_balance = initial_balance;
+      if (a.belongs_to(app.get_user())) {
+        a.advance_to(app.get_date(), initial_balance);
       }
-      out << a.username << "," << a.password << "," << a.start_date << "," << a.initial_balance << "\n";
+      out << a << "\n";
     }
   }
 

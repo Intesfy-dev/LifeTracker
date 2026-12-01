@@ -9,15 +9,17 @@
 #include <iomanip>
 #include <iostream>
 #include <sstream>
+#include <string_view>
 
+// culorile interfetei: constante de compilare (constexpr), nu variabile globale
 namespace ansi {
-  const std::string bg_dark   = "\033[48;2;28;30;29m";
-  const std::string bg_card   = "\033[48;2;35;37;36m";
-  const std::string fg_white  = "\033[38;2;244;244;246m";
-  const std::string fg_neon   = "\033[38;2;0;230;91m";
-  const std::string fg_muted  = "\033[38;2;142;146;144m";
-  const std::string bold      = "\033[1m";
-  const std::string reset     = "\033[0m";
+  constexpr std::string_view bg_dark   = "\033[48;2;28;30;29m";
+  constexpr std::string_view bg_card   = "\033[48;2;35;37;36m";
+  constexpr std::string_view fg_white  = "\033[38;2;244;244;246m";
+  constexpr std::string_view fg_neon   = "\033[38;2;0;230;91m";
+  constexpr std::string_view fg_muted  = "\033[38;2;142;146;144m";
+  constexpr std::string_view bold      = "\033[1m";
+  constexpr std::string_view reset     = "\033[0m";
 }
 
 terminal_ui::terminal_ui(account_manager& m) : mgr{m} {}
@@ -92,7 +94,7 @@ int terminal_ui::run() {
       account_record rec;
       if (mgr.authenticate(u, p, rec)) {
         lifetracker app = mgr.load_user_app(rec);
-        run_dashboard(app, rec.initial_balance);
+        run_dashboard(app, rec.get_initial_balance());
       } else {
         std::cout << "\n✕ Date de autentificare incorecte!\n";
         pause_prompt();
@@ -117,21 +119,21 @@ int terminal_ui::run() {
       parse_line(date_str, d);
       bool seed = (seed_ch == 'd' || seed_ch == 'D' || seed_ch == 'y' || seed_ch == 'Y');
 
-      if (mgr.register_account(u, p, d, bal, seed)) {
+      const account_record rec{u, p, d, bal};
+      if (mgr.register_account(rec, seed)) {
         std::cout << "\n✓ Contul '" << u << "' a fost activat (ON)! Te conectam automat...\n";
         pause_prompt();
-        account_record rec{u, p, d, bal};
         lifetracker app = mgr.load_user_app(rec);
-        run_dashboard(app, rec.initial_balance);
+        run_dashboard(app, rec.get_initial_balance());
       } else {
-        std::cout << "\n✕ Eroare: Contul exista deja sau datele sunt invalide!\n";
+        std::cout << "\n✕ Eroare: Contul exista deja sau datele sunt invalide (fara campuri goale sau virgule)!\n";
         pause_prompt();
       }
     } else if (opt == 3) {
       std::cout << "\nConturi disponibile:\n";
       for (const auto& a : mgr.list_accounts()) {
-        std::cout << "  " << ansi::fg_neon << "▍ " << ansi::fg_white << a.username
-                  << ansi::fg_muted << " (Data: " << a.start_date << ", Sold initial: " << a.initial_balance << " RON)\n" << ansi::fg_white;
+        std::cout << "  " << ansi::fg_neon << "▍ " << ansi::fg_white << a.get_username()
+                  << ansi::fg_muted << " (Data: " << a.get_start_date() << ", Sold initial: " << a.get_initial_balance() << " RON)\n" << ansi::fg_white;
       }
       pause_prompt();
     }
