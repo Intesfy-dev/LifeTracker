@@ -203,4 +203,6 @@ The [template repository](https://github.com/mcmarius/oop-template) itself is li
 
 - adăugați trimiteri **detaliate** către resursele externe care v-au ajutat sau pe care le-ați folosit
 - Referința limbajului și a bibliotecii standard C++: https://en.cppreference.com/
+- `unistd.h` (POSIX.1-2024, IEEE Std 1003.1-2024), folosit pentru `isatty`/`STDIN_FILENO` în `console_detect.h`: https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/unistd.h.html
+- `io.h` (Microsoft UCRT, Visual Studio 2022), folosit pentru `_isatty`/`_fileno` pe Windows în `console_detect.h`: https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/isatty
 - Formatul iCalendar (`.ics`), folosit pentru exportul evenimentelor în Google Calendar: https://datatracker.ietf.org/doc/html/rfc5545
