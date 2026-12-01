@@ -56,12 +56,6 @@ include(cmake/RegisterTests.cmake)
 
 # find_package(Threads REQUIRED)
 
-# Qt is optional: with it the GUI is built (+ terminal UI as fallback), without it only the terminal UI (TUI)
-find_package(Qt6 COMPONENTS Widgets QUIET)
-if(NOT Qt6_FOUND)
-    find_package(Qt5 COMPONENTS Widgets QUIET)
-endif()
-
 ###############################################################################
 
 # Configure sources
@@ -74,33 +68,32 @@ add_executable(${MAIN_EXECUTABLE_NAME}
     app/main.cpp
     app/account_manager.cpp
     app/terminal_ui.cpp
-    app/gui_window.cpp
 )
 target_sources(${MAIN_LIBRARY_NAME}
     PRIVATE
-        # domain logic (no UI)
-        app/date.cpp
-        app/transaction.cpp
-        app/money_goal.cpp
-        app/task.cpp
-        app/budget.cpp
-        app/task_tracker.cpp
-        app/calendar_event.cpp
-        app/calendar.cpp
-        app/roadmap_node.cpp
-        app/roadmap.cpp
-        app/habit.cpp
-        app/habit_tracker.cpp
-        app/workout_session.cpp
-        app/fitness_tracker.cpp
-        app/lifetracker.cpp
+        # logica de domeniu (fara UI): headere in include/, implementare in src/
+        src/date.cpp
+        src/transaction.cpp
+        src/money_goal.cpp
+        src/task.cpp
+        src/budget.cpp
+        src/task_tracker.cpp
+        src/calendar_event.cpp
+        src/calendar.cpp
+        src/roadmap_node.cpp
+        src/roadmap.cpp
+        src/habit.cpp
+        src/habit_tracker.cpp
+        src/workout_session.cpp
+        src/fitness_tracker.cpp
+        src/lifetracker.cpp
         # Tema 2: exceptii + ierarhia de alerte (reminder_rule si derivatele ei)
-        app/lt_exceptions.cpp
-        app/reminder_rule.cpp
-        app/budget_alert.cpp
-        app/deadline_alert.cpp
-        app/habit_alert.cpp
-        app/reminder_center.cpp
+        src/lt_exceptions.cpp
+        src/reminder_rule.cpp
+        src/budget_alert.cpp
+        src/deadline_alert.cpp
+        src/habit_alert.cpp
+        src/reminder_center.cpp
 )
 
 # NOTE: Add all defined targets (e.g. executables, libraries, etc. )
@@ -115,10 +108,8 @@ target_compile_definitions(${MAIN_EXECUTABLE_NAME} PRIVATE LT_ROOT_DIR="${CMAKE_
 # Configure includes
 
 # app/ needs no include dir of its own: it inherits include/ by linking the library
-# (the domain headers (date.h, budget.h, ...) live in app/, so that dir is exposed by the library too)
 target_include_directories(${MAIN_LIBRARY_NAME} PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/app>
 )
 target_include_directories(${MAIN_LIBRARY_NAME} PRIVATE
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
@@ -145,18 +136,6 @@ target_link_libraries(${MAIN_EXECUTABLE_NAME} PRIVATE ${MAIN_LIBRARY_NAME})
 # target_link_directories(${MAIN_EXECUTABLE_NAME} PRIVATE ${<SomeLib>_BINARY_DIR}/lib)
 # target_link_libraries(${MAIN_EXECUTABLE_NAME} <SomeLib>)
 
-if(Qt6_FOUND)
-    message(STATUS "Building Life Tracker with Qt6 Emerald GUI + TUI fallback")
-    target_compile_definitions(${MAIN_EXECUTABLE_NAME} PRIVATE USE_QT_GUI)
-    target_link_libraries(${MAIN_EXECUTABLE_NAME} PRIVATE Qt6::Widgets)
-elseif(Qt5_FOUND)
-    message(STATUS "Building Life Tracker with Qt5 Emerald GUI + TUI fallback")
-    target_compile_definitions(${MAIN_EXECUTABLE_NAME} PRIVATE USE_QT_GUI)
-    target_link_libraries(${MAIN_EXECUTABLE_NAME} PRIVATE Qt5::Widgets)
-else()
-    message(STATUS "Qt not found - Building Life Tracker with Emerald Terminal UI (TUI)")
-endif()
-
 ###############################################################################
 
 # copy binaries to "bin" folder; these are uploaded as artifacts on each release
@@ -172,18 +151,6 @@ install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/
 if(APPLE)
     install(FILES ${CMAKE_SOURCE_DIR}/launcher.command DESTINATION ${DESTINATION_DIR})
 endif()
-
-# the domain headers live in app/ (CI copies artifacts/bin/* and artifacts/include/. after
-# "cmake --install build --prefix artifacts")
-install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/app/
-    DESTINATION include
-    FILES_MATCHING
-        PATTERN "*.h"
-)
-install(FILES app/tastatura.txt DESTINATION ${DESTINATION_DIR})
-# PROGRAMS (not FILES) keeps the executable bit of the launcher
-install(PROGRAMS launcher.command DESTINATION ${DESTINATION_DIR})
-install(DIRECTORY DESTINATION lib)
 
 copy_files(FILES tastatura.txt DIRECTORY assets COPY_TO_DESTINATION TARGET_NAME ${MAIN_EXECUTABLE_NAME})
 # copy_files(FILES tastatura.txt config.json DIRECTORY images sounds COPY_TO_DESTINATION TARGET_NAME ${MAIN_EXECUTABLE_NAME})

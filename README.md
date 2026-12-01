@@ -68,12 +68,12 @@
 - [ ] code review #2 2 proiecte
 
 #### Ce s-a implementat (Tema 2, în lucru)
-- **Ierarhia de alerte** (`app/reminder_rule.h`): baza abstractă `reminder_rule` și 3 derivate: `budget_alert` (sold sub prag, cheltuieli lunare peste limită, abonamente neacoperite), `deadline_alert` (task-uri scadente sau întârziate) și `habit_alert` (streak-uri în pericol, consistență scăzută).
+- **Ierarhia de alerte** (`include/reminder_rule.h`): baza abstractă `reminder_rule` și 3 derivate: `budget_alert` (sold sub prag, cheltuieli lunare peste limită, abonamente neacoperite), `deadline_alert` (task-uri scadente sau întârziate) și `habit_alert` (streak-uri în pericol, consistență scăzută).
   - funcția virtuală pură specifică temei: `analyze(const lifetracker&)`; afișarea virtuală: `print_details()`; constructorul virtual: `clone()`
   - interfață non-virtuală: `evaluate()` și `operator<<` din bază apelează funcțiile virtuale private
   - `reminder_center` ține regulile ca `std::vector<std::unique_ptr<reminder_rule>>`, are constructor de copiere prin `clone()`, `operator=` cu copy and swap și folosește `dynamic_cast<budget_alert*>` în `adapt_to_forecast()` ca să înăsprească doar regulile de buget când prognoza e negativă
   - `static`: `reminder_rule::live_rules()` (numărul de reguli existente) și `reminder_center::with_defaults()`
-- **Excepții** (`app/lt_exceptions.h`): baza `lifetracker_error` (derivată din `std::runtime_error`) și `invalid_value_error` (configurare invalidă, aruncată din constructorii regulilor), `data_file_error` (fișiere de date lipsă sau goale) și `auth_error` (login greșit), prinse în `main` și în meniul TUI.
+- **Excepții** (`include/lt_exceptions.h`): baza `lifetracker_error` (derivată din `std::runtime_error`) și `invalid_value_error` (configurare invalidă, aruncată din constructorii regulilor), `data_file_error` (fișiere de date lipsă sau goale) și `auth_error` (login greșit), prinse în `main` și în meniul TUI.
 - În aplicație: opțiunea **[8] Alerte Inteligente** din meniul din terminal; în modul demo (`tastatura.txt`) alertele se afișează după sumar.
 
 ## Tema 3
@@ -89,18 +89,11 @@
 
 ## Biblioteci folosite
 
-#### Qt (opțional) - interfața grafică
-[Qt](https://www.qt.io/) este un framework C++ multiplatformă (Linux, Windows, macOS) pentru aplicații cu interfață grafică. Proiectul folosește modulul **Qt Widgets**, care oferă componentele clasice de interfață: ferestre, butoane, câmpuri de text, tabele, liste și meniuri, plus mecanismul de semnale și sloturi prin care aplicația reacționează la acțiunile utilizatorului. Qt este disponibil sub licență open-source (LGPL/GPL).
-
-Qt este **opțional**: la configurare, CMake caută Qt6, iar dacă nu îl găsește, Qt5. Dacă a găsit una dintre ele, se compilează cu macro-ul `USE_QT_GUI` și aplicația pornește cu interfața grafică, păstrând interfața din terminal ca variantă de rezervă. Dacă nu e instalat Qt, aplicația se compilează și funcționează doar cu interfața din terminal (TUI), deci proiectul nu depinde obligatoriu de Qt.
-
-Instalare (exemple): `sudo apt install qt6-base-dev` pe Ubuntu/Debian, `brew install qt` pe macOS.
-
 #### Biblioteca standard C++ (STL)
 Containere și algoritmi (`<vector>`, `<map>`, `<algorithm>`), șiruri de caractere (`<string>`), fluxuri pentru consolă, fișiere și conversii text (`<iostream>`, `<fstream>`, `<sstream>`). Toată logica de domeniu (buget, calendar, task-uri, roadmap, obiceiuri, fitness) folosește doar biblioteca standard, fără dependențe externe.
 
 #### CMake
-Sistem de build care configurează proiectul, detectează opțional Qt și compilează logica de domeniu într-o bibliotecă statică (`oop`), folosită de executabil și de teste. Vezi secțiunea de mai jos.
+Sistem de build care configurează proiectul și compilează logica de domeniu într-o bibliotecă statică (`oop`), folosită de executabil și de teste. Vezi secțiunea de mai jos.
 
 ## Instrucțiuni de compilare
 
@@ -209,9 +202,5 @@ The [template repository](https://github.com/mcmarius/oop-template) itself is li
 ## Resurse
 
 - adăugați trimiteri **detaliate** către resursele externe care v-au ajutat sau pe care le-ați folosit
-- Qt Widgets, prezentare generală a modulului: https://doc.qt.io/qt-6/qtwidgets-index.html
-- Qt cu CMake (`find_package(Qt6 ...)`, linkarea `Qt6::Widgets`): https://doc.qt.io/qt-6/cmake-get-started.html
-- Manualul CMake pentru Qt: https://cmake.org/cmake/help/latest/manual/cmake-qt.7.html
-- Documentația CMake pentru `find_package` (folosit pentru detectarea opțională a Qt): https://cmake.org/cmake/help/latest/command/find_package.html
 - Referința limbajului și a bibliotecii standard C++: https://en.cppreference.com/
 - Formatul iCalendar (`.ics`), folosit pentru exportul evenimentelor în Google Calendar: https://datatracker.ietf.org/doc/html/rfc5545

@@ -4,9 +4,7 @@
 #include <string>
 #include <vector>
 
-#ifdef __unix__
-#include <unistd.h>
-#endif
+#include <console_detect.h>
 
 #include "io_utils.h"
 #include "date.h"
@@ -26,14 +24,9 @@
 #include "lifetracker.h"
 #include "account_manager.h"
 #include "terminal_ui.h"
-#include "gui_window.h"
 #include "lt_exceptions.h"
 #include "reminder_center.h"
 #include "deadline_alert.h"
-
-#ifdef USE_QT_GUI
-#include <QApplication>
-#endif
 
 namespace {
   // un fisier de date obligatoriu care e lipsa sau gol opreste demo-ul cu o exceptie (prinsa in main)
@@ -225,12 +218,10 @@ int main(int argc, const char* const argv[]) {
         if (arg == "--cli" || arg == "--demo" || arg == "--batch") force_cli = true;
     }
 
-#ifdef __unix__
     // Daca stdin este redirectionat din fisier (ex: ./scripts/run_valgrind.sh < tastatura.txt), rulam scenariul automat CLI
-    if (!isatty(STDIN_FILENO) && !force_tui) {
+    if (!stdin_is_terminal() && !force_tui) {
         force_cli = true;
     }
-#endif
 
     if (force_tui && force_cli) {
         std::cerr << "Avertisment: --tui si --cli/--demo date impreuna; se foloseste modul CLI.\n";
@@ -252,21 +243,6 @@ int main(int argc, const char* const argv[]) {
     }
 
     account_manager mgr{"data"};
-
-#ifdef USE_QT_GUI
-    if (!force_tui) {
-        // QApplication cere char** modificabil, asa ca ii dam o copie a argumentelor
-        int qt_argc = argc;
-        std::vector<std::string> qt_args(argv, argv + argc);
-        std::vector<char*> qt_argv;
-        for (auto& a : qt_args) qt_argv.push_back(a.data());
-        qt_argv.push_back(nullptr);
-        QApplication qt_app{qt_argc, qt_argv.data()};
-        gui_window win{mgr};
-        win.show();
-        return qt_app.exec();
-    }
-#endif
 
     terminal_ui tui{mgr};
     return tui.run();

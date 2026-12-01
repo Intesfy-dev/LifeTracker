@@ -49,7 +49,7 @@ void terminal_ui::print_banner(const std::string& subtitle) {
   clear_screen();
   std::cout << ansi::bg_card << ansi::fg_white << ansi::bold
             << "╭──────────────────────────────────────────────────────────────────────────────╮\n"
-            << "│  " << ansi::fg_neon << "▍" << ansi::fg_white << "  ⏻  L I F E   T R A C K E R   O S   —   M A T T E   N E O N   U I        │\n"
+            << "│  " << ansi::fg_neon << "▍" << ansi::fg_white << "  ⏻  L I F E   T R A C K E R     │\n"
             << "│  " << ansi::fg_neon << "▍" << ansi::fg_muted << "  " << std::left << std::setw(73) << subtitle << ansi::fg_white << "│\n"
             << "╰──────────────────────────────────────────────────────────────────────────────╯"
             << ansi::reset << ansi::bg_dark << ansi::fg_white << "\n\n";
@@ -63,7 +63,7 @@ void terminal_ui::pause_prompt() {
 
 int terminal_ui::run() {
   while (true) {
-    print_banner("AUTENTIFICARE & CONTROL CONTURI (DARK NEUMORPHIC TUI)");
+    print_banner("AUTENTIFICARE & CONTROL CONTURI ");
     std::cout << ansi::fg_neon << "  ▍ [1] " << ansi::fg_white << "Autentificare in cont existent (Login)\n"
               << ansi::fg_neon << "  ▍ [2] " << ansi::fg_white << "Creare cont nou (Sign Up)\n"
               << ansi::fg_neon << "  ▍ [3] " << ansi::fg_white << "Lista conturi inregistrate\n"
