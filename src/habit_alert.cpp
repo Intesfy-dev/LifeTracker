@@ -36,3 +36,7 @@ std::vector<std::string> habit_alert::analyze(const lifetracker& app) const {
 void habit_alert::print_details(std::ostream& os) const {
   os << "streak-uri in pericol si consistenta sub " << min_consistency << "%";
 }
+
+void habit_alert::write_settings(std::ostream& os) const {
+  os << "habit," << min_consistency;
+}

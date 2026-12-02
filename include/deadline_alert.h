@@ -10,6 +10,7 @@ class deadline_alert : public reminder_rule {
 
     std::vector<std::string> analyze(const lifetracker& app) const override;
     void print_details(std::ostream& os) const override;
+    void write_settings(std::ostream& os) const override;
 
   public:
     explicit deadline_alert(int days);

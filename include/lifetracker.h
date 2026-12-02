@@ -33,7 +33,6 @@ class lifetracker{
     bool login(const std::string& u, const std::string& p) const;
 
     const std::string& get_user() const { return User; }
-    const std::string& get_password() const { return Password; }
     const date& get_date() const { return current_date; }
 
     budget& budget_ref() { return user_budget; }

@@ -11,6 +11,7 @@ class budget_alert : public reminder_rule {
 
     std::vector<std::string> analyze(const lifetracker& app) const override;
     void print_details(std::ostream& os) const override;
+    void write_settings(std::ostream& os) const override;
 
   public:
     budget_alert(double min_left, double month_limit);

@@ -153,6 +153,14 @@ void budget::goals_status(const date& today) const {
   }
 }
 
+void budget::full_report(const date& today) const {
+  period_report(today);
+  category_report(today);
+  spending_split(today);
+  subscriptions_status(today);
+  goals_status(today);
+}
+
 std::ostream& operator<<(std::ostream& os, const budget& b) {
   os << "Budget: total " << b.total << ", left " << b.left << ", lost " << b.lost << "\n";
   for(const auto& t : b.transactions) os << "  " << t;

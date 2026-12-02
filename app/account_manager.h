@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include "lifetracker.h"
+#include "reminder_center.h"
 
 // Un rand din data/accounts.csv: user,parola,data curenta,sold initial
 class account_record {
@@ -62,4 +63,8 @@ public:
   lifetracker load_user_app(const account_record& rec) const;
 
   void save_user_app(const lifetracker& app, double initial_balance) const;
+
+  // regulile de alerta ale contului; pana la prima salvare se folosesc cele implicite
+  reminder_center load_user_alerts(const std::string& username) const;
+  void save_user_alerts(const std::string& username, const reminder_center& alerts) const;
 };

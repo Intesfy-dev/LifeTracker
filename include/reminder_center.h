@@ -23,10 +23,22 @@ class reminder_center {
 
     friend void swap(reminder_center& a, reminder_center& b) noexcept;
 
-    // setul implicit de reguli pentru un cont nou
+    // setul implicit de reguli, pentru un cont care nu si-a salvat inca regulile
     static reminder_center with_defaults();
 
+    // regulile salvate intr-un fisier alerts.csv (un rand = tip,parametri);
+    // arunca data_file_error daca fisierul nu poate fi deschis
+    static reminder_center load(const std::string& path);
+    void save(const std::string& path) const;
+
+    // formatele acceptate de add_from_settings, pentru mesajele de ajutor din interfata
+    static std::string known_formats();
+
     void add_rule(const reminder_rule& r);
+
+    // adauga regula descrisa de un rand ca in alerts.csv, ex: "deadline,5";
+    // false daca tipul e necunoscut sau parametrii lipsesc, invalid_value_error daca valorile nu sunt permise
+    bool add_from_settings(const std::string& row);
 
     std::size_t size() const { return rules.size(); }
 

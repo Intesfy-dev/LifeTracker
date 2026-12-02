@@ -10,6 +10,7 @@ class habit_alert : public reminder_rule {
 
     std::vector<std::string> analyze(const lifetracker& app) const override;
     void print_details(std::ostream& os) const override;
+    void write_settings(std::ostream& os) const override;
 
   public:
     explicit habit_alert(double min_percent);

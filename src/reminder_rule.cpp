@@ -30,6 +30,11 @@ std::vector<std::string> reminder_rule::evaluate(const lifetracker& app) const {
   return out;
 }
 
+void reminder_rule::save_settings(std::ostream& os) const {
+  write_settings(os);
+  os << "\n";
+}
+
 int reminder_rule::live_rules() {
   return live_count;
 }

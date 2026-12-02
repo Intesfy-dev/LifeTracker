@@ -26,7 +26,6 @@
 #include "terminal_ui.h"
 #include "lt_exceptions.h"
 #include "reminder_center.h"
-#include "deadline_alert.h"
 
 namespace {
   // un fisier de date obligatoriu care e lipsa sau gol opreste demo-ul cu o exceptie (prinsa in main)
@@ -180,14 +179,8 @@ static int run_legacy_demo() {
     for(int i = 0; i < days; i++) app.next_day();
     app.summary();
 
-    // alerte inteligente (Tema 2: ierarhia reminder_rule apelata prin pointeri de baza)
-    reminder_center alerts = reminder_center::with_defaults();
-    try {
-      alerts.add_rule(deadline_alert{-2});  // configurare gresita: zile negative
-    } catch(const invalid_value_error& e) {
-      std::cout << "Regula respinsa: " << e.what() << "\n";
-    }
-    alerts.add_rule(deadline_alert{7});
+    // alerte inteligente (Tema 2: ierarhia reminder_rule apelata prin pointeri de baza), configurate in data/alerts.csv
+    reminder_center alerts = reminder_center::load("data/alerts.csv");
     reminder_center before_adapt{alerts};  // constructor de copiere (clone pe fiecare regula)
     const int tightened = alerts.adapt_to_forecast(app, 3);
     std::cout << "Reguli de buget inasprite dupa prognoza pe 3 luni: " << tightened << "\n";

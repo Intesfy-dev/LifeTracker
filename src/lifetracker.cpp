@@ -65,12 +65,8 @@ void lifetracker::next_day() {
 
 void lifetracker::summary() const {
   std::cout << "=== " << User << ", " << current_date << " (" << current_date.weekday_name() << ", Q" << current_date.quarter() << ") ===\n";
-  user_budget.period_report(current_date);
-  user_budget.category_report(current_date);
-  user_budget.spending_split(current_date);
-  user_budget.subscriptions_status(current_date);
+  user_budget.full_report(current_date);
   user_budget.forecast_balance(3, current_date);
-  user_budget.goals_status(current_date);
   std::cout << "Tasks done: " << user_tasks.completion() << "%\n";
   user_tasks.focus_plan(current_date, 3);
   std::vector<task> top = user_tasks.prioritize();

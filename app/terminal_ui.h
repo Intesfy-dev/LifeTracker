@@ -25,7 +25,7 @@ private:
   void calendar_menu(lifetracker& app, double initial_balance);
   void roadmap_menu(lifetracker& app, double initial_balance);
   void habits_menu(lifetracker& app, double initial_balance);
-  static void alerts_menu(const lifetracker& app, reminder_center& alerts);
+  void alerts_menu(const lifetracker& app, reminder_center& alerts) const;
 
   // salveaza contul dupa o modificare si confirma in interfata
   void save_and_confirm(const lifetracker& app, double initial_balance, const std::string& message) const;

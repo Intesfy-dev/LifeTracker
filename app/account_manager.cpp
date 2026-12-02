@@ -209,3 +209,14 @@ void account_manager::save_user_app(const lifetracker& app, double initial_balan
           << w.get_calories() << "," << w.get_intensity() << "," << w.get_date();
     });
 }
+
+reminder_center account_manager::load_user_alerts(const std::string& username) const {
+  const std::string path = user_dir(username) + "/alerts.csv";
+  if (!fs::exists(path)) return reminder_center::with_defaults();
+  return reminder_center::load(path);
+}
+
+void account_manager::save_user_alerts(const std::string& username, const reminder_center& alerts) const {
+  ensure_directories(username);
+  alerts.save(user_dir(username) + "/alerts.csv");
+}

@@ -212,6 +212,13 @@ int roadmap::remove_node(int id) {
   return static_cast<int>(sub.size());
 }
 
+int roadmap::remove_step(const std::string& step_title) {
+  for(const auto& n : nodes)
+    if(n.get_title() == step_title)
+      return remove_node(n.get_id());
+  return 0;
+}
+
 double roadmap::node_progress(int node_id) const {
   for(std::size_t i = 0; i < nodes.size(); i++)
     if(nodes[i].get_id() == node_id) return subtree_progress(i);

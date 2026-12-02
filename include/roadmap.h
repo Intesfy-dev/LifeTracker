@@ -49,6 +49,9 @@ public:
 
   int remove_node(int id);
 
+  // sterge pasul cu acest titlu impreuna cu sub-pasii lui; intoarce cate noduri au disparut
+  int remove_step(const std::string& step_title);
+
   double node_progress(int node_id) const;
 
   double node_remaining_effort(int node_id) const;

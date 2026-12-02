@@ -39,3 +39,7 @@ std::vector<std::string> deadline_alert::analyze(const lifetracker& app) const {
 void deadline_alert::print_details(std::ostream& os) const {
   os << "task-uri scadente in urmatoarele " << days_ahead << " zile";
 }
+
+void deadline_alert::write_settings(std::ostream& os) const {
+  os << "deadline," << days_ahead;
+}

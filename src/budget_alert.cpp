@@ -52,3 +52,7 @@ std::vector<std::string> budget_alert::analyze(const lifetracker& app) const {
 void budget_alert::print_details(std::ostream& os) const {
   os << "sold minim " << min_balance << " RON, limita lunara " << monthly_limit << " RON";
 }
+
+void budget_alert::write_settings(std::ostream& os) const {
+  os << "budget," << min_balance << "," << monthly_limit;
+}

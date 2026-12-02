@@ -11,6 +11,7 @@
 //  - interfata non-virtuala: evaluate() si operator<< sunt publice si NE-virtuale; ele apeleaza
 //    functiile virtuale private analyze() si print_details() (pattern NVI)
 //  - clone() = "constructor virtual", folosit pentru copierea corecta prin pointer de baza
+//  - save_settings() scrie regula ca rand in alerts.csv (tip,parametri), prin write_settings()
 class reminder_rule {
   private:
     std::string name;
@@ -22,6 +23,8 @@ class reminder_rule {
     virtual std::vector<std::string> analyze(const lifetracker& app) const = 0;
     // afisare virtuala, apelata din operator<< (interfata non-virtuala)
     virtual void print_details(std::ostream& os) const = 0;
+    // parametrii regulii in formatul din alerts.csv, ex: "deadline,3"
+    virtual void write_settings(std::ostream& os) const = 0;
 
   protected:
     reminder_rule(const reminder_rule& o);
@@ -35,6 +38,9 @@ class reminder_rule {
 
     // interfata non-virtuala: adauga prefixul [prioritate] nume la fiecare mesaj produs de analyze()
     std::vector<std::string> evaluate(const lifetracker& app) const;
+
+    // interfata non-virtuala pentru salvare: un rand complet in alerts.csv
+    void save_settings(std::ostream& os) const;
 
     int get_priority() const { return priority; }
 

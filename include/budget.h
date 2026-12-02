@@ -58,5 +58,8 @@ class budget{
 
     void goals_status(const date& today) const;
 
+    // toate rapoartele pentru ziua curenta: perioade, categorii, esential/optional, abonamente, obiective
+    void full_report(const date& today) const;
+
     friend std::ostream& operator<<(std::ostream& os, const budget& b);
 };

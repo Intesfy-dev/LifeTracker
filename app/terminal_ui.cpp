@@ -1,9 +1,6 @@
 #include "terminal_ui.h"
 #include "io_utils.h"
 #include "lt_exceptions.h"
-#include "budget_alert.h"
-#include "deadline_alert.h"
-#include "habit_alert.h"
 
 #include <iomanip>
 #include <iostream>
@@ -174,7 +171,7 @@ void terminal_ui::list_accounts() const {
 }
 
 void terminal_ui::run_dashboard(lifetracker& app, double initial_balance) {
-  reminder_center alerts = reminder_center::with_defaults();
+  reminder_center alerts = mgr.load_user_alerts(app.get_user());
   while (true) {
     std::ostringstream sub;
     sub << "CONT: " << app.get_user() << "  |  DATA: " << app.get_date()
@@ -205,6 +202,7 @@ void terminal_ui::run_dashboard(lifetracker& app, double initial_balance) {
 
     if (cmd == 0) {
       mgr.save_user_app(app, initial_balance);
+      mgr.save_user_alerts(app.get_user(), alerts);
       break;
     } else if (cmd == 1) {
       std::cout << "\n";
@@ -259,11 +257,7 @@ void terminal_ui::budget_menu(lifetracker& app, double initial_balance) {
       save_and_confirm(app, initial_balance, "Obiectiv sters.");
   } else {
     std::cout << "\n" << b << "\n";
-    b.period_report(app.get_date());
-    b.category_report(app.get_date());
-    b.spending_split(app.get_date());
-    b.subscriptions_status(app.get_date());
-    b.goals_status(app.get_date());
+    b.full_report(app.get_date());
   }
 }
 
@@ -355,10 +349,7 @@ void terminal_ui::roadmap_menu(lifetracker& app, double initial_balance) {
     else std::cout << "✕ Nu exista un pas finalizat cu acest titlu.\n";
   } else if (opt == 4) {
     const std::string step = read_text("Titlu nod de sters (se sterg si sub-nodurile): ");
-    int id = 0;
-    for (const auto& n : rm.get_nodes())
-      if (n.get_title() == step) { id = n.get_id(); break; }
-    const int removed = id ? rm.remove_node(id) : 0;
+    const int removed = rm.remove_step(step);
     if (removed > 0) save_and_confirm(app, initial_balance, "Noduri sterse: " + std::to_string(removed));
     else std::cout << "✕ Nodul nu a fost gasit.\n";
   }
@@ -401,39 +392,31 @@ void terminal_ui::habits_menu(lifetracker& app, double initial_balance) {
   }
 }
 
-void terminal_ui::alerts_menu(const lifetracker& app, reminder_center& alerts) {
+void terminal_ui::alerts_menu(const lifetracker& app, reminder_center& alerts) const {
   std::cout << "\n" << alerts;
   const std::vector<std::string> found = alerts.run_all(app);
   std::cout << "\n" << (found.empty() ? "✓ Nicio alerta. Totul e sub control!\n" : "Alerte active:\n");
   for (const std::string& msg : found) std::cout << "  " << ansi::fg_neon << "▍ " << ansi::fg_white << msg << "\n";
 
-  std::cout << "\n[1] Regula buget  [2] Regula deadline  [3] Regula obiceiuri  [4] Adapteaza la prognoza  [0] Inapoi: ";
+  std::cout << "\n[1] Adauga Regula  [2] Adapteaza la prognoza  [0] Inapoi: ";
   const int opt = read_option();
-  try {
-    if (opt == 1) {
-      double min_left = 0, limit = 0;
-      std::cout << "Sold minim (RON) si limita lunara de cheltuieli (RON), ex: 300 2000: ";
-      std::cin >> min_left >> limit;
-      std::cin.ignore(1000, '\n');
-      alerts.add_rule(budget_alert{min_left, limit});
-      std::cout << "✓ Regula de buget adaugata!\n";
-    } else if (opt == 2) {
-      std::cout << "Cu cate zile inainte de termen sa te avertizeze (0-60): ";
-      alerts.add_rule(deadline_alert{read_option()});
-      std::cout << "✓ Regula de deadline adaugata!\n";
-    } else if (opt == 3) {
-      double pct = 0;
-      std::cout << "Consistenta minima acceptata (0-100 %): ";
-      std::cin >> pct;
-      std::cin.ignore(1000, '\n');
-      alerts.add_rule(habit_alert{pct});
-      std::cout << "✓ Regula de obiceiuri adaugata!\n";
-    } else if (opt == 4) {
-      const int n = alerts.adapt_to_forecast(app, 3);
-      std::cout << (n > 0 ? "Prognoza pe 3 luni e negativa: reguli de buget inasprite: " + std::to_string(n) : std::string{"Prognoza pe 3 luni e pozitiva, nu schimbam nimic."}) << "\n";
+  if (opt == 1) {
+    std::cout << "Tipuri de reguli: " << reminder_center::known_formats() << "\n";
+    const std::string row = read_text("Regula noua (ex: deadline,5): ");
+    try {
+      if (alerts.add_from_settings(row)) {
+        mgr.save_user_alerts(app.get_user(), alerts);
+        std::cout << "✓ Regula adaugata!\n";
+      } else {
+        std::cout << "✕ Tip de regula necunoscut sau parametri lipsa.\n";
+      }
+    } catch (const invalid_value_error& e) {
+      std::cout << "✕ " << e.what() << "\n";
     }
-  } catch (const invalid_value_error& e) {
-    std::cout << "✕ " << e.what() << "\n";
+  } else if (opt == 2) {
+    const int n = alerts.adapt_to_forecast(app, 3);
+    if (n > 0) mgr.save_user_alerts(app.get_user(), alerts);
+    std::cout << (n > 0 ? "Prognoza pe 3 luni e negativa: reguli de buget inasprite: " + std::to_string(n) : std::string{"Prognoza pe 3 luni e pozitiva, nu schimbam nimic."}) << "\n";
   }
   std::cout << "(" << alerts.size() << " reguli active)\n";
 }
