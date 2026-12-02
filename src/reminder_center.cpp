@@ -8,6 +8,7 @@
 #include "budget_alert.h"
 #include "deadline_alert.h"
 #include "habit_alert.h"
+#include "fitness_alert.h"
 #include "lt_exceptions.h"
 
 namespace {
@@ -25,6 +26,12 @@ namespace {
     else if(kind == "habit"){
       double min_percent = 0;
       if(params >> min_percent) return std::make_unique<habit_alert>(min_percent);
+    }
+    else if(kind == "fitness"){
+      char sep = ',';
+      double min_percent = 0;
+      int rest_days = 0;
+      if(params >> min_percent >> sep >> rest_days) return std::make_unique<fitness_alert>(min_percent, rest_days);
     }
     return nullptr;
   }
@@ -79,7 +86,7 @@ void reminder_center::save(const std::string& path) const {
 }
 
 std::string reminder_center::known_formats() {
-  return "budget,sold_minim,limita_lunara | deadline,zile_inainte | habit,consistenta_minima_%";
+  return "budget,sold_minim,limita_lunara | deadline,zile_inainte | habit,consistenta_minima_% | fitness,procent_minim_kcal,zile_maxime_pauza";
 }
 
 void reminder_center::add_rule(const reminder_rule& r) {

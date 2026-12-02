@@ -1,5 +1,6 @@
-# tip,parametri - budget,sold_minim,limita_lunara | deadline,zile_inainte | habit,consistenta_minima_%
+# tip,parametri - budget,sold_minim,limita_lunara | deadline,zile_inainte | habit,consistenta_minima_% | fitness,procent_minim_kcal,zile_maxime_pauza
 budget,200,2500
 deadline,3
 habit,50
 deadline,7
+fitness,60,1
