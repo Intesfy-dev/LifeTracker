@@ -22,7 +22,6 @@ public:
   bool is_valid() const;
 
   bool belongs_to(const std::string& user) const;
-  bool matches(const std::string& user, const std::string& pass) const;
 
   // la salvare, contul retine data la care a ramas aplicatia
   void advance_to(const date& current, double balance);
@@ -58,13 +57,14 @@ public:
 
   bool register_account(const account_record& rec, bool seed_demo = true);
 
-  bool authenticate(const std::string& username, const std::string& password, account_record& out_rec) const;
+  // contul cu acest nume; arunca auth_error daca nu exista (parola o verifica lifetracker::login)
+  account_record find_account(const std::string& username) const;
 
   lifetracker load_user_app(const account_record& rec) const;
 
   void save_user_app(const lifetracker& app, double initial_balance) const;
 
-  // regulile de alerta ale contului; pana la prima salvare se folosesc cele implicite
+  // regulile de alerta ale contului; pana la prima salvare se folosesc cele din data/alerts.csv
   reminder_center load_user_alerts(const std::string& username) const;
   void save_user_alerts(const std::string& username, const reminder_center& alerts) const;
 };

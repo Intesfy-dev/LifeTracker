@@ -75,6 +75,12 @@ bool budget::remove_goal(std::size_t idx) {
   return true;
 }
 
+bool budget::extend_goal(std::size_t idx, int extra_days) {
+  if(idx >= goals.size() || extra_days <= 0) return false;
+  goals[idx].extend_deadline(extra_days);
+  return true;
+}
+
 double budget::subscriptions_cost() const {
   double sum = 0;
   for(const auto& t : transactions)
@@ -95,11 +101,6 @@ void budget::subscriptions_status(const date& today) const {
   }
   std::cout << "  Total to keep aside for subscriptions: " << reserve << " (available after reserve: " << left - reserve << ")\n";
 }
-
-void budget::monthly_report(const date& d) const {
-  report_range("Month", d, 2);
-}
-
 void budget::period_report(const date& d) const {
   report_range("Day", d, 0);
   report_range("Week", d, 1);

@@ -41,12 +41,12 @@ class budget{
     bool remove_transaction(std::size_t idx);
 
     bool remove_goal(std::size_t idx);
+    bool extend_goal(std::size_t idx, int extra_days);
 
     double subscriptions_cost() const;
 
     void subscriptions_status(const date& today) const;
 
-    void monthly_report(const date& d) const;
 
     void period_report(const date& d) const;
 

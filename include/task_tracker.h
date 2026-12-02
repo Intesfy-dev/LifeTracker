@@ -32,6 +32,8 @@ class task_tracker{
     bool remove_task(const std::string& task_title, const date& deadline);
 
     bool complete(const std::string& task_title);
+    // muta termenul unui task nefinalizat cu cateva zile (si il scoate din "ratat")
+    bool postpone(const std::string& task_title, int extra_days);
 
     void update_missed(const date& today);
 

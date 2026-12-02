@@ -17,10 +17,6 @@ class date{
   public:
     explicit date(int d = 1, int m = 1, int y = 2026);
 
-    int get_day() const { return day; }
-    int get_month() const { return month; }
-    int get_year() const { return year; }
-
     int days_until(const date& o) const;
 
     date tomorrow() const;
@@ -32,8 +28,6 @@ class date{
     int day_of_week() const;
 
     std::string weekday_name() const;
-
-    bool is_weekend() const;
 
     int quarter() const;
 

@@ -61,12 +61,6 @@ std::string date::weekday_name() const {
   static const std::vector<std::string> wn = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
   return wn[static_cast<std::size_t>(day_of_week())];
 }
-
-bool date::is_weekend() const {
-  int dw = day_of_week();
-  return dw == 0 || dw == 6;
-}
-
 int date::quarter() const {
   return (month - 1) / 3 + 1;
 }

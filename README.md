@@ -74,7 +74,7 @@
   - `reminder_center` ține regulile ca `std::vector<std::unique_ptr<reminder_rule>>`, are constructor de copiere prin `clone()`, `operator=` cu copy and swap și folosește `dynamic_cast<budget_alert*>` în `adapt_to_forecast()` ca să înăsprească doar regulile de buget când prognoza e negativă
   - `static`: `reminder_rule::live_rules()` (numărul de reguli existente) și `reminder_center::with_defaults()`
 - **Excepții** (`include/lt_exceptions.h`): baza `lifetracker_error` (derivată din `std::runtime_error`) și `invalid_value_error` (configurare invalidă, aruncată din constructorii regulilor), `data_file_error` (fișiere de date lipsă sau goale) și `auth_error` (login greșit), prinse în `main` și în meniul TUI.
-- În aplicație: opțiunea **[8] Alerte Inteligente** din meniul din terminal; în modul demo (`tastatura.txt`) alertele se afișează după sumar.
+- În aplicație: opțiunea **[8] Alerte Inteligente** din meniul din terminal; regulile pornesc din `data/alerts.csv` și se salvează per cont. `tastatura.txt` conține comenzi pentru același meniu (`./build/oop_main < tastatura.txt`).
 
 ## Tema 3
 
@@ -203,6 +203,4 @@ The [template repository](https://github.com/mcmarius/oop-template) itself is li
 
 - adăugați trimiteri **detaliate** către resursele externe care v-au ajutat sau pe care le-ați folosit
 - Referința limbajului și a bibliotecii standard C++: https://en.cppreference.com/
-- `unistd.h` (POSIX.1-2024, IEEE Std 1003.1-2024), folosit pentru `isatty`/`STDIN_FILENO` în `console_detect.h`: https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/unistd.h.html
-- `io.h` (Microsoft UCRT, Visual Studio 2022), folosit pentru `_isatty`/`_fileno` pe Windows în `console_detect.h`: https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/isatty
 - Formatul iCalendar (`.ics`), folosit pentru exportul evenimentelor în Google Calendar: https://datatracker.ietf.org/doc/html/rfc5545

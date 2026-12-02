@@ -1,5 +1,6 @@
 #include "account_manager.h"
 #include "io_utils.h"
+#include "lt_exceptions.h"
 
 #include <filesystem>
 #include <fstream>
@@ -17,10 +18,6 @@ bool account_record::is_valid() const {
 
 bool account_record::belongs_to(const std::string& user) const {
   return username == user;
-}
-
-bool account_record::matches(const std::string& user, const std::string& pass) const {
-  return username == user && password == pass;
 }
 
 void account_record::advance_to(const date& current, double balance) {
@@ -113,14 +110,11 @@ bool account_manager::register_account(const account_record& rec, bool seed_demo
   return true;
 }
 
-bool account_manager::authenticate(const std::string& username, const std::string& password, account_record& out_rec) const {
+account_record account_manager::find_account(const std::string& username) const {
   for (const auto& a : list_accounts()) {
-    if (a.matches(username, password)) {
-      out_rec = a;
-      return true;
-    }
+    if (a.belongs_to(username)) return a;
   }
-  return false;
+  throw auth_error{username};
 }
 
 lifetracker account_manager::load_user_app(const account_record& rec) const {
@@ -211,9 +205,10 @@ void account_manager::save_user_app(const lifetracker& app, double initial_balan
 }
 
 reminder_center account_manager::load_user_alerts(const std::string& username) const {
-  const std::string path = user_dir(username) + "/alerts.csv";
-  if (!fs::exists(path)) return reminder_center::with_defaults();
-  return reminder_center::load(path);
+  const std::string own_rules = user_dir(username) + "/alerts.csv";
+  if (fs::exists(own_rules)) return reminder_center::load(own_rules);
+  // contul nu si-a salvat inca regulile: porneste de la cele din data/alerts.csv
+  return reminder_center::load(base_dir + "/alerts.csv");
 }
 
 void account_manager::save_user_alerts(const std::string& username, const reminder_center& alerts) const {

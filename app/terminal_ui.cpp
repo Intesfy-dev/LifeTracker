@@ -43,12 +43,12 @@ namespace {
     return text;
   }
 
-  // Afiseaza lista numerotata si cere numarul de ordine pentru stergere;
+  // Afiseaza lista numerotata si cere numarul de ordine al elementului ales (implicit pentru stergere);
   // intoarce indexul 0-based sau -1 daca e anulat/invalid
   template<typename T>
-  int choose_index(const std::string& what, const std::vector<T>& items) {
+  int choose_index(const std::string& what, const std::vector<T>& items, const std::string& action = "sters") {
     if (items.empty()) {
-      std::cout << "Nu exista nimic de sters la " << what << ".\n";
+      std::cout << "Nu exista nimic de " << action << " la " << what << ".\n";
       return -1;
     }
     for (std::size_t i = 0; i < items.size(); ++i) std::cout << "  " << i + 1 << ". " << items[i];
@@ -123,12 +123,13 @@ void terminal_ui::log_in() {
   const std::string u = read_text("\nUtilizator: ");
   const std::string p = read_text("Parola: ");
 
-  account_record rec;
-  if (mgr.authenticate(u, p, rec)) {
+  try {
+    const account_record rec = mgr.find_account(u);
     lifetracker app = mgr.load_user_app(rec);
+    if (!app.login(u, p)) throw auth_error{u};
     run_dashboard(app, rec.get_initial_balance());
-  } else {
-    std::cout << "\n✕ Date de autentificare incorecte!\n";
+  } catch (const auth_error& e) {
+    std::cout << "\n✕ " << e.what() << "\n";
     pause_prompt();
   }
 }
@@ -231,7 +232,7 @@ void terminal_ui::run_dashboard(lifetracker& app, double initial_balance) {
 }
 
 void terminal_ui::budget_menu(lifetracker& app, double initial_balance) {
-  std::cout << "\n[1] Adauga Tranzactie  [2] Adauga Obiectiv (Money Goal)  [3] Vezi Raport Buget  [4] Sterge Tranzactie  [5] Sterge Obiectiv: ";
+  std::cout << "\n[1] Adauga Tranzactie  [2] Adauga Obiectiv (Money Goal)  [3] Vezi Raport Buget  [4] Sterge Tranzactie  [5] Sterge Obiectiv  [6] Prelungeste Obiectiv: ";
   const int opt = read_option();
   budget& b = app.budget_ref();
 
@@ -255,6 +256,14 @@ void terminal_ui::budget_menu(lifetracker& app, double initial_balance) {
     const int k = choose_index("obiectiv", b.get_goals());
     if (k >= 0 && b.remove_goal(static_cast<std::size_t>(k)))
       save_and_confirm(app, initial_balance, "Obiectiv sters.");
+  } else if (opt == 6) {
+    const int k = choose_index("obiectiv", b.get_goals(), "prelungit");
+    if (k < 0) return;
+    std::cout << "Cu cate zile prelungesti termenul: ";
+    if (b.extend_goal(static_cast<std::size_t>(k), read_option()))
+      save_and_confirm(app, initial_balance, "Termen prelungit.");
+    else
+      std::cout << "✕ Numarul de zile trebuie sa fie pozitiv.\n";
   } else {
     std::cout << "\n" << b << "\n";
     b.full_report(app.get_date());
@@ -262,7 +271,7 @@ void terminal_ui::budget_menu(lifetracker& app, double initial_balance) {
 }
 
 void terminal_ui::tasks_menu(lifetracker& app, double initial_balance) {
-  std::cout << "\n[1] Adauga Task  [2] Finalizeaza Task  [3] Rank Level (Comparatii Binare)  [4] Focus Plan  [5] Redeschide Task  [6] Sterge Task: ";
+  std::cout << "\n[1] Adauga Task  [2] Finalizeaza Task  [3] Rank Level (Comparatii Binare)  [4] Focus Plan  [5] Redeschide Task  [6] Sterge Task  [7] Amana Task: ";
   const int opt = read_option();
   task_tracker& tasks = app.tasks_ref();
 
@@ -277,7 +286,7 @@ void terminal_ui::tasks_menu(lifetracker& app, double initial_balance) {
     if (tasks.complete(title)) save_and_confirm(app, initial_balance, "Task marcat ca finalizat!");
     else std::cout << "✕ Task-ul nu a fost gasit.\n";
   } else if (opt == 3) {
-    std::cout << "Nivelul de prioritizat (1-3): ";
+    std::cout << "Nivelul de prioritizat (1-" << task::levels() << "): ";
     tasks.rank_level(read_option());
     mgr.save_user_app(app, initial_balance);
   } else if (opt == 5) {
@@ -292,6 +301,11 @@ void terminal_ui::tasks_menu(lifetracker& app, double initial_balance) {
       const date deadline = chosen.get_deadline();
       if (tasks.remove_task(title, deadline)) save_and_confirm(app, initial_balance, "Task sters.");
     }
+  } else if (opt == 7) {
+    const std::string title = read_text("Titlul task-ului de amanat: ");
+    std::cout << "Cu cate zile: ";
+    if (tasks.postpone(title, read_option())) save_and_confirm(app, initial_balance, "Termen mutat!");
+    else std::cout << "✕ Nu exista un task nefinalizat cu acest titlu (sau zile <= 0).\n";
   } else {
     std::cout << "\n" << tasks << "\n";
     tasks.focus_plan(app.get_date(), 5);
@@ -299,7 +313,7 @@ void terminal_ui::tasks_menu(lifetracker& app, double initial_balance) {
 }
 
 void terminal_ui::calendar_menu(lifetracker& app, double initial_balance) {
-  std::cout << "\n[1] Adauga Eveniment  [2] Auto-Resolve Conflicte  [3] Sync Deadlines & Google (.ics)  [4] Sterge Eveniment: ";
+  std::cout << "\n[1] Adauga Eveniment  [2] Auto-Resolve Conflicte  [3] Sync Deadlines & Google (.ics)  [4] Sterge Eveniment  [5] Muta Eveniment: ";
   const int opt = read_option();
   calendar& cal = app.calendar_ref();
 
@@ -310,12 +324,23 @@ void terminal_ui::calendar_menu(lifetracker& app, double initial_balance) {
       save_and_confirm(app, initial_balance, "Eveniment adaugat!");
     }
   } else if (opt == 2) {
+    std::cout << "Conflicte gasite: " << cal.detect_conflicts() << "\n";
     const int resolved = cal.auto_resolve_conflicts();
     save_and_confirm(app, initial_balance, "Conflicte rezolvate automat: " + std::to_string(resolved));
   } else if (opt == 4) {
     const int k = choose_index("eveniment", cal.get_events());
     if (k >= 0 && cal.remove_event(static_cast<std::size_t>(k)))
       save_and_confirm(app, initial_balance, "Eveniment sters.");
+  } else if (opt == 5) {
+    const std::string title = read_text("Titlul evenimentului: ");
+    date new_date;
+    if (!parse_line(read_text("Data noua (z.l.a): "), new_date)) {
+      std::cout << "✕ Data invalida.\n";
+      return;
+    }
+    std::cout << "Ora de inceput (0-23): ";
+    if (cal.modify_event(title, new_date, read_option())) save_and_confirm(app, initial_balance, "Eveniment mutat!");
+    else std::cout << "✕ Evenimentul nu a fost gasit.\n";
   } else {
     app.sync_deadlines("data/gcal_sync.ics");
     mgr.save_user_app(app, initial_balance);

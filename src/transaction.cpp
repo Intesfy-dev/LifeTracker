@@ -45,12 +45,6 @@ bool transaction::in_year(const date& d) const {
 date transaction::next_billing_date(const date& today) const {
   return date_transaction.next_billing(today);
 }
-
-void transaction::apply_discount(double percent) {
-  double p = std::clamp(percent, 0.0, 100.0);
-  amount = amount * (1.0 - p / 100.0);
-}
-
 std::istream& operator>>(std::istream& is, transaction& t) {
   std::string cat_name;
   char sep = ',';

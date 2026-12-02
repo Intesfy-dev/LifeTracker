@@ -41,7 +41,6 @@ class transaction{
     bool in_year(const date& d) const;
     date next_billing_date(const date& today) const;
 
-    void apply_discount(double percent);
 
     friend std::istream& operator>>(std::istream& is, transaction& t);
 

@@ -51,6 +51,17 @@ bool task_tracker::complete(const std::string& task_title) {
   return false;
 }
 
+bool task_tracker::postpone(const std::string& task_title, int extra_days) {
+  if(extra_days <= 0) return false;
+  for(auto& t : tasks)
+    if(t.get_title() == task_title && !t.is_done()){
+      t.postpone(extra_days);
+      recount();
+      return true;
+    }
+  return false;
+}
+
 bool task_tracker::reopen(const std::string& task_title, const date& today) {
   for(auto& t : tasks)
     if(t.get_title() == task_title && t.is_done()){
