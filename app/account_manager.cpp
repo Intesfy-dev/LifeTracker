@@ -65,6 +65,12 @@ std::string account_manager::user_dir(const std::string& username) const {
   return base_dir + "/users/" + username;
 }
 
+// data/user.txt tine mereu ultimul cont folosit (il citeste si modul demo)
+void account_manager::remember_last_login(const account_record& rec) const {
+  std::ofstream out{base_dir + "/user.txt"};
+  out << rec << "\n";
+}
+
 void account_manager::ensure_directories(const std::string& username) const {
   fs::create_directories(user_dir(username));
 }
@@ -88,11 +94,7 @@ bool account_manager::register_account(const account_record& rec, bool seed_demo
   std::ofstream out{accounts_file(), std::ios::app};
   out << rec << "\n";
 
-  // Actualizam si data/user.txt cu ultimul cont creat/activ
-  {
-    std::ofstream uout{base_dir + "/user.txt"};
-    uout << rec << "\n";
-  }
+  remember_last_login(rec);
 
   const std::string udir = user_dir(rec.get_username());
   const std::vector<std::string> files = {
@@ -106,9 +108,6 @@ bool account_manager::register_account(const account_record& rec, bool seed_demo
       fs::copy_file(template_path, target, fs::copy_options::overwrite_existing);
     } else if (!fs::exists(target)) {
       std::ofstream empty_f{target};
-      if (fname == "roadmap.csv") {
-        empty_f << "1,0,Obiectiv Principal,2.0,0\n2,1,Primul Pas,1.0,0\n";
-      }
     }
   }
   return true;
@@ -138,8 +137,9 @@ lifetracker account_manager::load_user_app(const account_record& rec) const {
   auto habits = load_all<habit>(udir + "/habits.csv");
   auto workouts = load_all<workout_session>(udir + "/workouts.csv");
 
+  // un cont fara roadmap porneste de la unul minimal, ca sa aiba unde adauga sub-probleme
   if (nodes.empty()) {
-    nodes.push_back(roadmap_node{1, 0, "Obiectiv Principal", 2.0, false});
+    nodes = load_all<roadmap_node>(base_dir + "/roadmap_start.csv");
   }
 
   budget b{rec.get_initial_balance(), txs, goals};
@@ -153,93 +153,59 @@ lifetracker account_manager::load_user_app(const account_record& rec) const {
 }
 
 void account_manager::save_user_app(const lifetracker& app, double initial_balance) const {
-  std::string udir = user_dir(app.get_user());
+  const std::string udir = user_dir(app.get_user());
   ensure_directories(app.get_user());
 
-  // 1. Actualizare data curenta in accounts.csv
-  auto all = list_accounts();
-  {
-    std::ofstream out{accounts_file()};
-    for (auto& a : all) {
-      if (a.belongs_to(app.get_user())) {
-        a.advance_to(app.get_date(), initial_balance);
-      }
-      out << a << "\n";
+  // 1. Contul retine data curenta (accounts.csv + user.txt)
+  std::vector<account_record> all = list_accounts();
+  for (auto& a : all) {
+    if (a.belongs_to(app.get_user())) {
+      a.advance_to(app.get_date(), initial_balance);
+      remember_last_login(a);
     }
   }
+  save_all(accounts_file(), "user,password,d.m.y,initial_balance", all,
+    [](std::ostream& out, const account_record& a) { out << a; });
 
-  // Sincronizam si in data/user.txt
-  {
-    std::ofstream uout{base_dir + "/user.txt"};
-    uout << app.get_user() << "," << app.get_password() << "," << app.get_date() << "," << initial_balance << "\n";
-  }
-
-  // 2. Salvare transactions.csv
-  {
-    std::ofstream out{udir + "/transactions.csv"};
-    out << "# title,category,d.m.y,amount,membership,win\n";
-    for (const auto& t : app.budget_ref().get_transactions()) {
+  // 2. Fisierele contului, in acelasi format pe care il citeste load_user_app
+  save_all(udir + "/transactions.csv", "title,category,d.m.y,amount,membership,win", app.budget_ref().get_transactions(),
+    [](std::ostream& out, const transaction& t) {
       out << t.get_title() << "," << t.category_name() << "," << t.get_date() << ","
-          << t.raw_amount() << "," << (t.is_membership() ? 1 : 0) << "," << (t.is_win() ? 1 : 0) << "\n";
-    }
-  }
+          << t.raw_amount() << "," << (t.is_membership() ? 1 : 0) << "," << (t.is_win() ? 1 : 0);
+    });
 
-  // 3. Salvare goals.csv
-  {
-    std::ofstream out{udir + "/goals.csv"};
-    out << "# title,money,d.m.y\n";
-    for (const auto& g : app.budget_ref().get_goals()) {
-      out << g.get_title() << "," << g.get_money() << "," << g.get_deadline() << "\n";
-    }
-  }
+  save_all(udir + "/goals.csv", "title,money,d.m.y", app.budget_ref().get_goals(),
+    [](std::ostream& out, const money_goal& g) {
+      out << g.get_title() << "," << g.get_money() << "," << g.get_deadline();
+    });
 
-  // 4. Salvare tasks.csv
-  {
-    std::ofstream out{udir + "/tasks.csv"};
-    out << "# title,description,urgency,d.m.y,progress\n";
-    for (const auto& t : app.tasks_ref().get_tasks()) {
+  save_all(udir + "/tasks.csv", "title,description,urgency,d.m.y,progress", app.tasks_ref().get_tasks(),
+    [](std::ostream& out, const task& t) {
       out << t.get_title() << "," << t.get_description() << "," << t.get_urgency() << ","
-          << t.get_deadline() << "," << (t.is_done() ? 100.0 : t.get_progress()) << "\n";
-    }
-  }
+          << t.get_deadline() << "," << (t.is_done() ? 100.0 : t.get_progress());
+    });
 
-  // 5. Salvare events.csv
-  {
-    std::ofstream out{udir + "/events.csv"};
-    out << "# title,d.m.y,start_hour,duration_min,synced\n";
-    for (const auto& e : app.calendar_ref().get_events()) {
+  save_all(udir + "/events.csv", "title,d.m.y,start_hour,duration_min,synced", app.calendar_ref().get_events(),
+    [](std::ostream& out, const calendar_event& e) {
       out << e.get_title() << "," << e.get_date() << "," << e.get_start_hour() << ","
-          << e.get_duration() << "," << (e.is_synced() ? 1 : 0) << "\n";
-    }
-  }
+          << e.get_duration() << "," << (e.is_synced() ? 1 : 0);
+    });
 
-  // 6. Salvare roadmap.csv
-  {
-    std::ofstream out{udir + "/roadmap.csv"};
-    out << "# id,parent_id,title,weight,done\n";
-    for (const auto& n : app.roadmap_ref().get_nodes()) {
+  save_all(udir + "/roadmap.csv", "id,parent_id,title,weight,done", app.roadmap_ref().get_nodes(),
+    [](std::ostream& out, const roadmap_node& n) {
       out << n.get_id() << "," << n.get_parent() << "," << n.get_title() << ","
-          << n.get_weight() << "," << (n.is_done() ? 1 : 0) << "\n";
-    }
-  }
+          << n.get_weight() << "," << (n.is_done() ? 1 : 0);
+    });
 
-  // 7. Salvare habits.csv
-  {
-    std::ofstream out{udir + "/habits.csv"};
-    out << "# title,category,target_days_per_week,current_streak,best_streak,last_completed\n";
-    for (const auto& h : app.habits_ref().get_habits()) {
+  save_all(udir + "/habits.csv", "title,category,target_days_per_week,current_streak,best_streak,last_completed", app.habits_ref().get_habits(),
+    [](std::ostream& out, const habit& h) {
       out << h.get_title() << "," << h.get_category() << "," << h.get_target_days() << ","
-          << h.get_streak() << "," << h.get_best_streak() << "," << h.get_last_completed() << "\n";
-    }
-  }
+          << h.get_streak() << "," << h.get_best_streak() << "," << h.get_last_completed();
+    });
 
-  // 8. Salvare workouts.csv
-  {
-    std::ofstream out{udir + "/workouts.csv"};
-    out << "# title,sport,duration_min,calories,intensity,d.m.y\n";
-    for (const auto& w : app.fitness_ref().get_sessions()) {
+  save_all(udir + "/workouts.csv", "title,sport,duration_min,calories,intensity,d.m.y", app.fitness_ref().get_sessions(),
+    [](std::ostream& out, const workout_session& w) {
       out << w.get_title() << "," << w.get_sport() << "," << w.get_duration() << ","
-          << w.get_calories() << "," << w.get_intensity() << "," << w.get_date() << "\n";
-    }
-  }
+          << w.get_calories() << "," << w.get_intensity() << "," << w.get_date();
+    });
 }

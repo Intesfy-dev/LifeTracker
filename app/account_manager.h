@@ -44,6 +44,7 @@ private:
 
   std::string accounts_file() const;
   std::string user_dir(const std::string& username) const;
+  void remember_last_login(const account_record& rec) const;
 
 public:
   explicit account_manager(const std::string& dir = "data");

@@ -30,6 +30,19 @@ std::vector<T> load_all(const std::string& path){
   return items;
 }
 
+// perechea lui load_all: un rand de antet (comentariu) si cate un rand pentru fiecare obiect;
+// write_row stie ce campuri scrie pentru tipul T
+template<typename T, typename RowWriter>
+void save_all(const std::string& path, const std::string& header, const std::vector<T>& items, RowWriter write_row){
+  std::ofstream file{path};
+  if(!file) std::cerr << "Cannot write " << path << "\n";
+  file << "# " << header << "\n";
+  for(const T& item : items){
+    write_row(file, item);
+    file << "\n";
+  }
+}
+
 template<typename T>
 bool read_item(const std::string& prompt, T& item){
   std::string line;
