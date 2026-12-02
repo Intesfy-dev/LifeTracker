@@ -13,8 +13,8 @@
 namespace {
   // creeaza regula pentru un rand din alerts.csv; params contine ce urmeaza dupa "tip,"
   std::unique_ptr<reminder_rule> make_rule(const std::string& kind, std::istream& params) {
-    char sep = ',';
     if(kind == "budget"){
+      char sep = ',';
       double min_left = 0, limit = 0;
       if(params >> min_left >> sep >> limit) return std::make_unique<budget_alert>(min_left, limit);
     }
