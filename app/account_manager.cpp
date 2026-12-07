@@ -4,9 +4,43 @@
 
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <sstream>
+#include <vector>
 
 namespace fs = std::filesystem;
+
+// citirea/scrierea fisierelor CSV; folosite doar aici, deci raman locale fisierului
+namespace {
+  template<typename T>
+  std::vector<T> load_all(const std::string& path){
+    std::vector<T> items;
+    std::ifstream file{path};
+    if(!file) std::cerr << "Cannot open " << path << "\n";
+    std::string line;
+    while(std::getline(file, line)){
+      if(!line.empty() && line.back() == '\r') line.pop_back();
+      if(line.empty() || line[0] == '#') continue;
+      T item;
+      if(parse_line(line, item)) items.push_back(item);
+      else std::cerr << path << ": skipped \"" << line << "\"\n";
+    }
+    return items;
+  }
+
+  // perechea lui load_all: un rand de antet (comentariu) si cate un rand pentru fiecare obiect;
+  // write_row stie ce campuri scrie pentru tipul T
+  template<typename T, typename RowWriter>
+  void save_all(const std::string& path, const std::string& header, const std::vector<T>& items, RowWriter write_row){
+    std::ofstream file{path};
+    if(!file) std::cerr << "Cannot write " << path << "\n";
+    file << "# " << header << "\n";
+    for(const T& item : items){
+      write_row(file, item);
+      file << "\n";
+    }
+  }
+}
 
 account_record::account_record(const std::string& user, const std::string& pass, const date& start_d, double balance)
   : username{user}, password{pass}, start_date{start_d}, initial_balance{balance} {}

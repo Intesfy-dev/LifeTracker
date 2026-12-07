@@ -19,6 +19,18 @@ namespace ansi {
 }
 
 namespace {
+  template<typename T>
+  bool read_item(const std::string& prompt, T& item){
+    std::string line;
+    std::cout << prompt;
+    std::getline(std::cin >> std::ws, line);
+    if(!line.empty() && line.back() == '\r') line.pop_back();
+    std::cout << "\n";
+    if(parse_line(line, item)) return true;
+    std::cout << "Invalid input\n";
+    return false;
+  }
+
   // citeste o comanda numerica si consuma restul randului; false cand s-a terminat input-ul (EOF)
   bool read_command(int& cmd) {
     while (!(std::cin >> cmd)) {
