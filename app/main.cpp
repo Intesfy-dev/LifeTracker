@@ -4,8 +4,6 @@
 #include <string>
 #include <vector>
 
-#include "console_detect.h"
-
 #include "io_utils.h"
 #include "date.h"
 #include "transaction.h"
@@ -218,16 +216,12 @@ int main(int argc, const char* const argv[]) {
         if (arg == "--cli" || arg == "--demo" || arg == "--batch") force_cli = true;
     }
 
-    // Daca stdin este redirectionat din fisier (ex: ./scripts/run_valgrind.sh < tastatura.txt), rulam scenariul automat CLI
-    if (!stdin_is_terminal() && !force_tui) {
-        force_cli = true;
-    }
-
     if (force_tui && force_cli) {
         std::cerr << "Avertisment: --tui si --cli/--demo date impreuna; se foloseste modul CLI.\n";
     }
 
-    if (force_cli) {
+    // implicit ruleaza scenariul demo (citeste din tastatura.txt); meniul interactiv porneste cu --tui
+    if (force_cli || !force_tui) {
         try {
             return run_legacy_demo();
         } catch (const auth_error& e) {
