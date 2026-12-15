@@ -94,6 +94,7 @@ target_sources(${MAIN_LIBRARY_NAME}
         src/deadline_alert.cpp
         src/habit_alert.cpp
         src/fitness_alert.cpp
+        src/calendar_alert.cpp
         src/reminder_center.cpp
 )
 
